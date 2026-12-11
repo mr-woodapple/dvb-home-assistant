@@ -64,9 +64,11 @@
     assert(monitor.shadowRoot.textContent.includes('First'), 'Previous data disappeared during refresh');
     assert(!monitor.shadowRoot.textContent.includes('Loading data...'), 'Refresh replaced the widget with loading state');
     assert(monitor.shadowRoot.querySelector('.station-header') === firstStationHeader, 'Refresh replaced the existing widget');
+    assert(monitor.shadowRoot.querySelector('.spinner.is-pending'), 'Spinner should be visible during refresh');
     reply(requests[1], response('Second', '/Date(1+0200)/'));
     await settle(monitor);
     assert(monitor.shadowRoot.textContent.includes('Second'), 'Refreshed data not rendered');
+    assert(!monitor.shadowRoot.querySelector('.spinner.is-pending'), 'Spinner should disappear once refresh completes');
     assert(onlyTimer().delay === 5000, 'Expired response did not use minimum delay');
 
     monitor.stopId = '456';

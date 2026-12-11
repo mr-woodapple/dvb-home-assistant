@@ -1,4 +1,4 @@
-import { css, html, LitElement, TemplateResult } from "lit";
+import { css, html, LitElement, nothing, TemplateResult } from "lit";
 import { Task } from '@lit/task';
 import { customElement, property, state } from "lit/decorators.js";
 import { fetchDepartures } from "services/api-service";
@@ -94,6 +94,31 @@ export class DepartureMonitor extends LitElement {
         font-weight: bold;
         font-size: var(--ha-font-size-3xl)
       }
+
+      .last-updated {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.8em;
+        color: var(--secondary-text-color);
+      }
+
+      .spinner {
+        display: inline-block;
+        width: 0.9em;
+        height: 0.9em;
+        border: 2px solid var(--secondary-text-color);
+        border-top-color: transparent;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        /* Keep the spinner in the layout while hidden so the text never moves */
+        visibility: hidden;
+      }
+
+      .spinner.is-pending {
+        visibility: visible;
+      }
     }
 
     .departures {
@@ -102,10 +127,8 @@ export class DepartureMonitor extends LitElement {
       gap: 1rem;
     }
 
-    .last-updated {
-      margin-top: 1rem;
-      font-size: 0.8em;
-      color: var(--secondary-text-color);
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
   `
 
@@ -137,7 +160,7 @@ export class DepartureMonitor extends LitElement {
     return matchingDepartures.slice(0, this.getDisplayedDepartureLimit());
   }
 
-  private renderResult({ data: result, fetchedAt }: DepartureResult, error?: unknown): TemplateResult {
+  private renderResult({ data: result, fetchedAt }: DepartureResult, error?: unknown, pending = false): TemplateResult {
     const platformFilter = this.getPlatformFilter();
     const departures = this.getDisplayedDepartures(result, platformFilter);
 
@@ -148,6 +171,9 @@ export class DepartureMonitor extends LitElement {
             ${Icons.Station}
           </svg>
           <span class="station-name">${result.Name ?? "Station unbekannt"}</span>
+          ${this.showLastUpdated
+            ? html`<span class="last-updated"><span class="spinner${pending ? " is-pending" : ""}" aria-hidden="true"></span>Zuletzt aktualisiert: ${fetchedAt.toLocaleString("de-DE")}</span>`
+            : nothing}
         </div>
 
         <div class="departures">
@@ -158,12 +184,9 @@ export class DepartureMonitor extends LitElement {
             ? html`<div>${platformFilter.size > 0
               ? "Keine Abfahrten für die gewählten Bahnsteige."
               : "Keine bevorstehenden Abfahrten."}</div>`
-            : ""}
+            : nothing}
         </div>
-        ${error !== undefined ? html`<div class="error">${error}</div>` : ""}
-        ${this.showLastUpdated
-          ? html`<div class="last-updated">Zuletzt aktualisiert: ${fetchedAt.toLocaleString("de-DE")}</div>`
-          : ""}
+        ${error !== undefined ? html`<div class="error">${error}</div>` : nothing}
       </div>
     `;
   }
@@ -175,7 +198,7 @@ export class DepartureMonitor extends LitElement {
       <div class="departure-monitor">
         ${this._fetchDepartures.render({
           initial: () => html`<div>Loading data...</div>`,
-          pending: () => cachedResult ? this.renderResult(cachedResult) : html`<div>Loading data...</div>`,
+          pending: () => cachedResult ? this.renderResult(cachedResult, undefined, true) : html`<div>Loading data...</div>`,
           complete: (result: DepartureResult) => this.renderResult(result),
           error: (e) => cachedResult ? this.renderResult(cachedResult, e) : html`<div class="error">${e}</div>`
         })}
