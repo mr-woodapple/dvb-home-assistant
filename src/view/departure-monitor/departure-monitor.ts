@@ -94,15 +94,15 @@ export class DepartureMonitor extends LitElement {
         font-weight: bold;
         font-size: var(--ha-font-size-3xl)
       }
+    }
 
-      .last-updated {
-        margin-left: auto;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        font-size: 0.8em;
-        color: var(--secondary-text-color);
-      }
+    .last-updated {
+      margin-top: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8em;
+      color: var(--secondary-text-color);
 
       .spinner {
         display: inline-block;
@@ -171,9 +171,6 @@ export class DepartureMonitor extends LitElement {
             ${Icons.Station}
           </svg>
           <span class="station-name">${result.Name ?? "Station unbekannt"}</span>
-          ${this.showLastUpdated
-            ? html`<span class="last-updated"><span class="spinner${pending ? " is-pending" : ""}" aria-hidden="true"></span>Zuletzt aktualisiert: ${fetchedAt.toLocaleString("de-DE")}</span>`
-            : nothing}
         </div>
 
         <div class="departures">
@@ -186,6 +183,9 @@ export class DepartureMonitor extends LitElement {
               : "Keine bevorstehenden Abfahrten."}</div>`
             : nothing}
         </div>
+        ${this.showLastUpdated
+          ? html`<div class="last-updated"><span class="spinner${pending ? " is-pending" : ""}" aria-hidden="true"></span>Zuletzt aktualisiert: ${fetchedAt.toLocaleString("de-DE")}</div>`
+          : nothing}
         ${error !== undefined ? html`<div class="error">${error}</div>` : nothing}
       </div>
     `;
