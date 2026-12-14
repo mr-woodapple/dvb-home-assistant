@@ -26,11 +26,12 @@ export const NoSeats = svg`<path fill="var(--warning-color)" fill-rule="evenodd"
  * @returns HTML holding the svg icon.
  */
 export function getVehicleIcon(
-  vehicleType: "CityBus" | "PlusBus" | "Tram" | "SuburbanRailway" | "HailedSharedTaxi" | string | undefined,
+  vehicleType: "CityBus" | "PlusBus" | "IntercityBus" | "Tram" | "SuburbanRailway" | "HailedSharedTaxi" | string | undefined,
   width: number | 0,
 ): TemplateResult {
   switch (vehicleType) {
     case "CityBus":
+    case "IntercityBus":
       return html`
         <div style="width: ${width}px">
           <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
