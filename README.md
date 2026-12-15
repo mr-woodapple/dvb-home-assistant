@@ -54,6 +54,8 @@ displayedDepartureLimit: 5
 `retrievedDepartureLimit` controls how many departures are requested before filtering. It defaults to `50` and accepts whole numbers from `1` through `100`.
 `displayedDepartureLimit` controls how many matching departures are rendered after filtering. It defaults to `5` and accepts whole numbers of `1` or greater.
 
+The card refreshes departures automatically when the VVO response expires and shows when the data was last fetched. Set `showLastUpdated: false` in YAML or turn off **Zuletzt aktualisiert anzeigen** in the visual editor to hide the timestamp. It is shown by default. If the expiration time is missing or a request fails, the card retries after one minute.
+
 
 ## ⚙️ Development
 To start a development server (assuming you have run `npm install` already), open two command lines. In the first one, you run

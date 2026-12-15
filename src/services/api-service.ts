@@ -4,6 +4,7 @@ import { StationMonitorRequest } from 'types/types';
 interface Props {
   stopId: string;
   retrievedDepartureLimit?: number;
+  signal?: AbortSignal;
 }
 
 const DEFAULT_RETRIEVED_DEPARTURE_LIMIT = 50;
@@ -24,7 +25,7 @@ function getRetrievedDepartureLimit(limit?: number): number {
  * @param stopId  
  * @returns A StationMonitorRequest object.
  */
-export async function fetchDepartures({ stopId, retrievedDepartureLimit }: Props): Promise<StationMonitorRequest> {
+export async function fetchDepartures({ stopId, retrievedDepartureLimit, signal }: Props): Promise<StationMonitorRequest> {
   if (!stopId) throw new Error("Property 'stopId' is missing or empty.");
 
   const url = "https://webapi.vvo-online.de/dm"
@@ -36,7 +37,7 @@ export async function fetchDepartures({ stopId, retrievedDepartureLimit }: Props
 
 
   if (true) {
-    const response = await fetch(`${url}?${params.toString()}`)
+    const response = await fetch(`${url}?${params.toString()}`, { signal })
 
     if (response.ok) {
       return await response.json();

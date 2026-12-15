@@ -63,6 +63,14 @@ export class DvbHomeAssistantEditor extends LitElement {
         ${this.addTextField(
       "displayedDepartureLimit", "Angezeigte Abfahrten", "number", "5"
     )}
+        <label>
+          <ha-switch
+            name="showLastUpdated"
+            .checked=${this._config.showLastUpdated ?? true}
+            @change=${this._valueChanged}
+          ></ha-switch>
+          Zuletzt aktualisiert anzeigen
+        </label>
       </div>
     `
   }
@@ -135,6 +143,8 @@ export class DvbHomeAssistantEditor extends LitElement {
 
     if (name === "platforms") {
       value = target.value.split(",");
+    } else if (name === "showLastUpdated") {
+      value = (target as HTMLInputElement).checked;
     } else if (name === "retrievedDepartureLimit" || name === "displayedDepartureLimit") {
       value = target.value === "" ? undefined : Number(target.value);
     }

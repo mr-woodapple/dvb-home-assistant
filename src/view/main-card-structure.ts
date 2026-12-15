@@ -36,6 +36,7 @@ export class MainCardStructure extends LitElement {
             .platforms=${this.config?.platforms ?? []}
             .retrievedDepartureLimit=${this.config?.retrievedDepartureLimit}
             .displayedDepartureLimit=${this.config?.displayedDepartureLimit}
+            .showLastUpdated=${this.config?.showLastUpdated ?? true}
           ></departure-monitor>
         </div>
       </ha-card>
