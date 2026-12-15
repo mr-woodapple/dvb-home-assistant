@@ -1,0 +1,122 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Departure refresh tests</title>
+<pre id="results">Running…</pre>
+<script type="module">
+  import '../dist/dvb-home-assistant.js';
+
+  const results = document.querySelector('#results');
+  const timers = new Map();
+  const requests = [];
+  let nextTimer = 0;
+  let now = 1800000000000;
+  Date.now = () => now;
+  window.setTimeout = (callback, delay) => {
+    const id = ++nextTimer;
+    timers.set(id, { callback, delay });
+    return id;
+  };
+  window.clearTimeout = id => timers.delete(id);
+  window.fetch = (url, options) => new Promise((resolve, reject) => {
+    requests.push({ url, options, resolve, reject });
+  });
+
+  const assert = (condition, message) => {
+    if (!condition) throw new Error(message);
+  };
+  const settle = async element => {
+    for (let i = 0; i < 10; i++) {
+      await Promise.resolve();
+      await element.updateComplete;
+    }
+  };
+  const reply = (request, data) => request.resolve({ ok: true, json: async () => data });
+  const response = (name, expiration) => ({
+    Name: name,
+    ExpirationTime: expiration,
+    Departures: []
+  });
+  const onlyTimer = () => {
+    assert(timers.size === 1, `Expected one timer, got ${timers.size}`);
+    return [...timers.values()][0];
+  };
+  const fire = () => {
+    const [id, timer] = [...timers.entries()][0];
+    timers.delete(id);
+    timer.callback();
+  };
+
+  try {
+    const monitor = document.createElement('departure-monitor');
+    monitor.stopId = '123';
+    document.body.append(monitor);
+    await settle(monitor);
+    assert(requests.length === 1, 'Initial request missing');
+    reply(requests[0], response('First', `/Date(${now + 20000}+0200)/`));
+    await settle(monitor);
+    assert(onlyTimer().delay === 20000, 'Expiration did not schedule refresh');
+    assert(monitor.shadowRoot.textContent.includes('Zuletzt aktualisiert:'), 'Last fetch time missing');
+    const firstStationHeader = monitor.shadowRoot.querySelector('.station-header');
+
+    fire();
+    await settle(monitor);
+    assert(requests.length === 2, 'Expiration did not trigger a request');
+    assert(monitor.shadowRoot.textContent.includes('First'), 'Previous data disappeared during refresh');
+    assert(!monitor.shadowRoot.textContent.includes('Loading data...'), 'Refresh replaced the widget with loading state');
+    assert(monitor.shadowRoot.querySelector('.station-header') === firstStationHeader, 'Refresh replaced the existing widget');
+    assert(monitor.shadowRoot.querySelector('.spinner.is-pending'), 'Spinner should be visible during refresh');
+    reply(requests[1], response('Second', '/Date(1+0200)/'));
+    await settle(monitor);
+    assert(monitor.shadowRoot.textContent.includes('Second'), 'Refreshed data not rendered');
+    assert(!monitor.shadowRoot.querySelector('.spinner.is-pending'), 'Spinner should disappear once refresh completes');
+    assert(onlyTimer().delay === 5000, 'Expired response did not use minimum delay');
+
+    monitor.stopId = '456';
+    await settle(monitor);
+    assert(requests.length === 3 && requests[2].url.includes('stopId=456'), 'Changed stop was not requested');
+    assert(timers.size === 0, 'Old stop timer was not cleared');
+    reply(requests[2], response('Third', 'invalid'));
+    await settle(monitor);
+    assert(onlyTimer().delay === 60000, 'Invalid expiration did not schedule retry');
+
+    fire();
+    await settle(monitor);
+    requests[3].reject(new Error('offline'));
+    await settle(monitor);
+    assert(monitor.shadowRoot.textContent.includes('Third'), 'Previous data disappeared after refresh failure');
+    assert(onlyTimer().delay === 60000, 'Failed request did not schedule retry');
+    fire();
+    await settle(monitor);
+    const pending = requests[4];
+    monitor.remove();
+    assert(pending.options.signal.aborted, 'Disconnect did not abort pending request');
+    assert(timers.size === 0, 'Disconnect did not clear timer');
+    document.body.append(monitor);
+    await settle(monitor);
+    assert(requests.length === 6, 'Reconnect did not fetch fresh data');
+    reply(pending, response('Stale', `/Date(${now + 10000}+0200)/`));
+    reply(requests[5], response('Reconnected', `/Date(${now + 30000}+0200)/`));
+    await settle(monitor);
+    assert(monitor.shadowRoot.textContent.includes('Reconnected'), 'Reconnect result not rendered');
+    assert(!monitor.shadowRoot.textContent.includes('Stale'), 'Stale request overwrote new data');
+    assert(onlyTimer().delay === 30000, 'Stale request affected refresh timer');
+
+    monitor.stopId = '789';
+    await settle(monitor);
+    const oldStop = requests[6];
+    monitor.stopId = '999';
+    await settle(monitor);
+    assert(oldStop.options.signal.aborted, 'Changing stop did not abort the old request');
+    reply(oldStop, response('Old stop', `/Date(${now + 10000}+0200)/`));
+    reply(requests[7], response('New stop'));
+    await settle(monitor);
+    assert(monitor.shadowRoot.textContent.includes('New stop'), 'New stop data not rendered');
+    assert(!monitor.shadowRoot.textContent.includes('Old stop'), 'Old stop data overwrote new data');
+    assert(onlyTimer().delay === 60000, 'Missing expiration did not schedule retry');
+    monitor.remove();
+    assert(timers.size === 0, 'Disconnect did not clear scheduled refresh');
+    results.textContent = 'PASS';
+  } catch (error) {
+    results.textContent = `FAIL: ${error.stack || error}`;
+  }
+</script>

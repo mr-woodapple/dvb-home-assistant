@@ -4,6 +4,7 @@ export interface Config {
   platforms?: string[],
   retrievedDepartureLimit?: number,
   displayedDepartureLimit?: number,
+  showLastUpdated?: boolean,
 }
 
 /**

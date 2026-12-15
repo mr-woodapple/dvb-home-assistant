@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Last updated visibility tests</title>
+<pre id="results">Running…</pre>
+<script type="module">
+  import '../dist/dvb-home-assistant.js';
+
+  const results = document.querySelector('#results');
+  let requests = 0;
+  window.fetch = async () => {
+    requests++;
+    return {
+      ok: true,
+      json: async () => ({
+        Name: 'Postplatz',
+        ExpirationTime: `/Date(${Date.now() + 60000}+0100)/`,
+        Departures: []
+      })
+    };
+  };
+  const assert = (condition, message) => {
+    if (!condition) throw new Error(message);
+  };
+  const settle = async element => {
+    for (let i = 0; i < 10; i++) {
+      await Promise.resolve();
+      await element.updateComplete;
+    }
+  };
+
+  try {
+    const card = document.createElement('main-card-structure');
+    card.config = { stopId: '123' };
+    document.body.append(card);
+    await settle(card);
+    const monitor = card.shadowRoot.querySelector('departure-monitor');
+    await settle(monitor);
+    assert(monitor.shadowRoot.querySelector('.last-updated'), 'Timestamp should be visible by default');
+
+    card.config = { stopId: '123', showLastUpdated: false };
+    await settle(card);
+    await settle(monitor);
+    assert(!monitor.shadowRoot.querySelector('.last-updated'), 'Timestamp should be hidden when disabled');
+    assert(requests === 1, 'Changing visibility should not request departures');
+
+    card.config = { stopId: '123', showLastUpdated: true };
+    await settle(card);
+    await settle(monitor);
+    assert(monitor.shadowRoot.querySelector('.last-updated'), 'Timestamp should be visible when enabled');
+    assert(requests === 1, 'Showing the timestamp should not request departures');
+
+    const editor = document.createElement('dvb-home-assistant-editor');
+    editor.hass = {};
+    editor.setConfig({ stopId: '123' });
+    document.body.append(editor);
+    await settle(editor);
+    const toggle = editor.shadowRoot.querySelector('ha-switch[name="showLastUpdated"]');
+    assert(toggle.checked === true, 'Editor should enable the toggle by default');
+    let changed;
+    editor.addEventListener('config-changed', event => { changed = event.detail.config; });
+    toggle.checked = false;
+    toggle.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle(editor);
+    assert(changed.showLastUpdated === false && toggle.checked === false, 'Editor did not save false');
+    toggle.checked = true;
+    toggle.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle(editor);
+    assert(changed.showLastUpdated === true && toggle.checked === true, 'Editor did not save true');
+
+    card.remove();
+    editor.remove();
+    results.textContent = 'PASS';
+  } catch (error) {
+    results.textContent = `FAIL: ${error.stack || error}`;
+  }
+</script>
