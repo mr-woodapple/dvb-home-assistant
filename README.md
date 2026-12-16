@@ -66,6 +66,7 @@ and in the second one, you run
 
 That way, we start `rollup` in it's "watch" mode and the `@web/web-dev-server` to serve a static html file from the `dev` folder. Not ideal, but works for now.
 
+For the release process, see [Releasing](./docs/releasing.md).
 
 ## 💕 Credits
 - Thanks a lot to alexpfau's [calendar-card-pro](https://github.com/alexpfau/calendar-card-pro), I took some inspiration from its code.
